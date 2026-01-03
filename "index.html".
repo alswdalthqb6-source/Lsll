@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة تفادي الشاحنات</title>
+    <style>
+        body { margin: 0; background: #222; overflow: hidden; font-family: sans-serif; text-align: center; }
+        canvas { background: #444; display: block; margin: 0 auto; border-left: 5px dashed #fff; border-right: 5px dashed #fff; }
+        #score { position: fixed; top: 10px; left: 10px; color: #fff; font-size: 20px; }
+        .game-over { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: #fff; padding: 20px; display: none; border-radius: 10px; }
+        button { background: #0f0; border: none; padding: 10px 20px; cursor: pointer; font-size: 18px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="score">النقاط: 0</div>
+    <div id="game-over" class="game-over">
+        <h1>خسرت! 💥</h1>
+        <p id="final-score"></p>
+        <button onclick="location.reload()">إعادة المحاولة</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // إعدادات الشاشة
+    canvas.width = window.innerWidth > 400 ? 400 : window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let score = 0;
+    let gameActive = true;
+
+    // إعدادات السيارة (أنت)
+    const player = {
+        x: canvas.width / 2 - 25,
+        y: canvas.height - 100,
+        w: 50,
+        h: 80,
+        color: '#3498db'
+    };
+
+    // الشاحنات (العوائق)
+    const obstacles = [];
+    const obstacleSpeed = 5;
+
+    function createObstacle() {
+        const x = Math.random() * (canvas.width - 60);
+        obstacles.push({ x: x, y: -100, w: 60, h: 100, color: '#e74c3c' });
+    }
+
+    setInterval(() => { if(gameActive) createObstacle(); }, 1200);
+
+    function update() {
+        if (!gameActive) return;
+
+        // تحريك العوائق
+        for (let i = 0; i < obstacles.length; i++) {
+            obstacles[i].y += obstacleSpeed;
+
+            // كشف التصادم
+            if (player.x < obstacles[i].x + obstacles[i].w &&
+                player.x + player.w > obstacles[i].x &&
+                player.y < obstacles[i].y + obstacles[i].h &&
+                player.y + player.h > obstacles[i].y) {
+                gameOver();
+            }
+
+            // زيادة النقاط
+            if (obstacles[i].y > canvas.height) {
+                obstacles.splice(i, 1);
+                score++;
+                document.getElementById('score').innerText = "النقاط: " + score;
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // رسم الطريق (خط في المنتصف)
+        ctx.strokeStyle = "rgba(255,255,255,0.3)";
+        ctx.setLineDash([20, 20]);
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+
+        // رسم اللاعب
+        ctx.fillStyle = player.color;
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+        // عجلات سيارة اللاعب
+        ctx.fillStyle = "#000";
+        ctx.fillRect(player.x-5, player.y+10, 5, 20);
+        ctx.fillRect(player.x+50, player.y+10, 5, 20);
+
+        // رسم الشاحنات
+        obstacles.forEach(ob => {
+            ctx.fillStyle = ob.color;
+            ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+            // تفاصيل الشاحنة
+            ctx.fillStyle = "#222";
+            ctx.fillRect(ob.x + 10, ob.y + 10, 40, 20);
+        });
+
+        update();
+        if (gameActive) requestAnimationFrame(draw);
+    }
+
+    // التحكم باللمس أو الماوس
+    window.addEventListener('touchmove', (e) => {
+        let touchX = e.touches[0].clientX - canvas.offsetLeft;
+        if (touchX > 0 && touchX < canvas.width) {
+            player.x = touchX - player.w / 2;
+        }
+    });
+
+    // التحكم بالأسهم للكمبيوتر
+    window.addEventListener('keydown', (e) => {
+        if (e.key === "ArrowLeft" && player.x > 0) player.x -= 20;
+        if (e.key === "ArrowRight" && player.x < canvas.width - player.w) player.x += 20;
+    });
+
+    function gameOver() {
+        gameActive = false;
+        document.getElementById('game-over').style.display = 'block';
+        document.getElementById('final-score').innerText = "مجموع نقاطك: " + score;
+    }
+
+    draw();
+</script>
+</body>
+</html>
